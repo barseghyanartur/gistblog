@@ -33,26 +33,60 @@
 
                 <aside id="featured" class="body">
                     <article>
-                        <h1 class="entry-title"><a href="/gistblog/posts/2026/11/aigrunn-talk-llm-security-for-beginners/">aiGrunn talk: LLM security for beginners</a></h1>
+                        <h1 class="entry-title"><a href="/gistblog/posts/2026/12/run-opencode-v1-and-v2-side-by-side/">Run OpenCode v1 and v2 side by side</a></h1>
 <footer class="post-info minimal">
-        <span class="post-date">2026-11-13</span>
-<span class="post-category"> | <a href="/gistblog/category/tech.html">Tech</a></span><span class="post-tags"> | <a href="/gistblog/tag/python.html">python</a>, <a href="/gistblog/tag/llm-security.html">llm-security</a>, <a href="/gistblog/tag/owasp.html">owasp</a>, <a href="/gistblog/tag/agentic-security.html">agentic-security</a>, <a href="/gistblog/tag/aigrunn.html">aigrunn</a></span></footer><img alt="aiGrunn 2026" src="https://raw.githubusercontent.com/barseghyanartur/gist-blog-images/refs/heads/main/images/aigrunn_2026.webp" style="width: 100%;" />
-<p>1000+ people attended aiGrunn 2026 in Groningen. This is quite big even by Amsterdam standards.</p>
-<p>This year I gave a talk about LLM security for beginners — the OWASP Top 10 for
-LLM applications and the OWASP Agentic Skills risks, with live demos: real
-vulnerable code and its fix for each LLM risk, and real agent attacks (credential
-exfiltration, a code backdoor, a sandbox escape) that the <a class="reference external" href="https://docs.nono.sh">nono</a>
-sandbox then blocks.</p>
-<ul class="simple">
-<li>Slides in HTML format: <a class="reference external" href="https://barseghyanartur.github.io/llm-security-talk/">https://barseghyanartur.github.io/llm-security-talk/</a></li>
-<li>Slides in PDF-like HTML format: <a class="reference external" href="https://barseghyanartur.github.io/llm-security-talk/presentation.html?print-pdf">https://barseghyanartur.github.io/llm-security-talk/presentation.html?print-pdf</a></li>
-</ul>
-<p style="margin-top: 3rem; padding-top: 1rem; border-top: 1px solid #ddd; font-size: 0.9rem; color: #555; text-align: right;">Originally published as <a href="https://gist.github.com/barseghyanartur/daee5784b10cb4df43d4fa502c090d27" target="_blank" rel="noopener">GitHub Gist #daee5784b10cb4df43d4fa502c090d27</a></p>                    </article>
+        <span class="post-date">2026-12-16</span>
+<span class="post-category"> | <a href="/gistblog/category/tech.html">Tech</a></span><span class="post-tags"> | <a href="/gistblog/tag/opencode.html">opencode</a>, <a href="/gistblog/tag/homebrew.html">homebrew</a>, <a href="/gistblog/tag/macos.html">macos</a>, <a href="/gistblog/tag/developer-tools.html">developer-tools</a></span></footer><p>I wanted to try OpenCode v2 without giving up a v1 setup that already worked for me.</p>
+<p>The Anomaly Homebrew tap publishes v1 as <tt class="docutils literal">opencode</tt> and v2 as <tt class="docutils literal"><span class="pre">opencode-v2</span></tt>.
+Both install a binary named <tt class="docutils literal">opencode</tt>. With <tt class="docutils literal"><span class="pre">--skip-link</span></tt>, Homebrew installs v2 and leaves the usual command on v1.</p>
+<p>Run:</p>
+<pre class="literal-block">
+brew update &amp;&amp;
+brew tap anomalyco/tap &amp;&amp;
+brew trust --formula anomalyco/tap/opencode-v2 &amp;&amp;
+brew install --skip-link anomalyco/tap/opencode-v2
+</pre>
+<p>Add this function to <tt class="docutils literal"><span class="pre">~/.zshrc</span></tt>. The binary path uses the Apple Silicon Homebrew prefix:</p>
+<pre class="literal-block">
+opencode2() (
+  root=&quot;$HOME/.opencode-v2&quot;
+  unset OPENCODE_CONFIG OPENCODE_CONFIG_CONTENT OPENCODE_DB
+  export OPENCODE_CONFIG_DIR=&quot;$HOME/.config/opencode-v2&quot;
+  export XDG_DATA_HOME=&quot;$root/data&quot;
+  export XDG_STATE_HOME=&quot;$root/state&quot;
+  export XDG_CACHE_HOME=&quot;$root/cache&quot;
+  exec /opt/homebrew/opt/opencode-v2/bin/opencode &quot;$&#64;&quot;
+)
+</pre>
+<p>Open a new terminal tab and run:</p>
+<pre class="literal-block">
+opencode --version
+opencode2 --version
+opencode2 debug paths
+</pre>
+<p>The first command reports v1. The second reports v2. The last shows where v2 reads its global configuration and stores its sessions.</p>
+<p>V1 keeps <tt class="docutils literal"><span class="pre">~/.config/opencode/</span></tt>. V2 uses <tt class="docutils literal"><span class="pre">~/.config/opencode-v2/</span></tt> and starts with its own session database. To reuse your global configuration, copy <tt class="docutils literal">opencode.json</tt> or <tt class="docutils literal">opencode.jsonc</tt> into the v2 directory. Both versions still read project configuration, so keep v2-only changes in the v2 directory. The <a class="reference external" href="https://opencode.ai/docs/migrate-v1/">OpenCode migration guide</a> explains which settings and plugins need changes.</p>
+<p>Run <tt class="docutils literal">opencode2</tt> to try v2. Run <tt class="docutils literal">opencode</tt> whenever you want v1 again.</p>
+<p style="margin-top: 3rem; padding-top: 1rem; border-top: 1px solid #ddd; font-size: 0.9rem; color: #555; text-align: right;">Originally published as <a href="https://gist.github.com/barseghyanartur/f70f9f703cf476e83e5a01d632e826f9" target="_blank" rel="noopener">GitHub Gist #f70f9f703cf476e83e5a01d632e826f9</a></p>                    </article>
                 </aside><!-- /#featured -->
                     <section id="content" class="body">
                         <h1>Other articles</h1>
                         <hr />
                         <ol id="posts-list" class="hfeed">
+
+                <li><article class="hentry">
+                    <header>
+                        <h1><a href="/gistblog/posts/2026/11/aigrunn-talk-llm-security-for-beginners/" rel="bookmark"
+                               title="Permalink to aiGrunn talk: LLM security for beginners">aiGrunn talk: LLM security for beginners</a></h1>
+                    </header>
+
+                    <div class="entry-content">
+                        <img src="https://raw.githubusercontent.com/barseghyanartur/gist-blog-images/refs/heads/main/images/aigrunn_2026.webp" alt="Preview" class="preview-image" style="max-width:100%; height:auto; border-radius:8px; margin-bottom:1.5rem; display:block;"><p class="first last">My talk about LLM security for beginners — the OWASP Top 10 for LLM apps and for agents, with live demos.</p>
+<footer class="post-info minimal">
+        <span class="post-date">2026-11-13</span>
+<span class="post-category"> | <a href="/gistblog/category/tech.html">Tech</a></span><span class="post-tags"> | <a href="/gistblog/tag/python.html">python</a>, <a href="/gistblog/tag/llm-security.html">llm-security</a>, <a href="/gistblog/tag/owasp.html">owasp</a>, <a href="/gistblog/tag/agentic-security.html">agentic-security</a>, <a href="/gistblog/tag/aigrunn.html">aigrunn</a></span></footer>                        <a class="readmore" href="/gistblog/posts/2026/11/aigrunn-talk-llm-security-for-beginners/">read more</a>
+                    </div><!-- /.entry-content -->
+                </article></li>
 
                 <li><article class="hentry">
                     <header>

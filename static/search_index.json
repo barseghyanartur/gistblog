@@ -395,5 +395,19 @@
     ],
     "summary": "Tired of broken images in your Architecture Decision Records? This quick fix shows you how to add static image support to Log4brains. By setting up a docs/l4b-static folder and adding a simple copy command to your Build script or GitHub Action, you can finally use local icons and diagrams directly in your ADRs. Perfect for keeping your architecture docs visual and professional without the hosting headaches.",
     "content": "https://github.com/thomvaill/log4brains Directory structure :: docs ├── adr │   ├── 20240416-architecture-v2.md │   ├── 20240916-llm-choice.md │   ├── 20240916-rag-framework-choice.md │   ├── index.md │   └── template.md └── l4b-static └── images ├── favicon-16x16.png └── favicon-32x32.png Makefile Filename: Makefile :: add-adr: docker run --rm -ti -v $$(pwd):/workdir -p 4004:4004 thomvaill/log4brains adr new $(ARGS) preview: docker run --rm -ti -v $$(pwd):/workdir -p 4004:4004 thomvaill/log4brains preview $(ARGS) build: docker run --rm -ti -v $$(pwd):/workdir -p 4004:4004 thomvaill/log4brains build $(ARGS) cp -R docs/l4b-static/* .log4brains/out/l4b-static/ # Serve the built docs on port 5002 serve: cd .log4brains/out && python3 -m http.server 5002 GitHub Action Filename: .github/workflows/publish-log4brains.yml name: Publish Log4brains on: push: branches: main workflow_dispatch: {} jobs: pre-commit: runs-on: ubuntu-latest if: ${{ !github.event.pull_request.draft }} steps: uses: actio..."
+  },
+  {
+    "title": "Run OpenCode v1 and v2 side by side",
+    "url": "posts/2026/12/run-opencode-v1-and-v2-side-by-side/",
+    "date": "2026-12-16",
+    "category": "Tech",
+    "tags": [
+      "opencode",
+      "homebrew",
+      "macos",
+      "developer-tools"
+    ],
+    "summary": "Try OpenCode v2 with Homebrew while keeping v1 and its configuration ready to use.",
+    "content": "I wanted to try OpenCode v2 without giving up a v1 setup that already worked for me. The Anomaly Homebrew tap publishes v1 as opencode and v2 as opencode-v2. Both install a binary named opencode. With --skip-link, Homebrew installs v2 and leaves the usual command on v1. Run:: brew update && brew tap anomalyco/tap && brew trust --formula anomalyco/tap/opencode-v2 && brew install --skip-link anomalyco/tap/opencode-v2 Add this function to ~/.zshrc. The binary path uses the Apple Silicon Homebrew prefix:: opencode2() ( root=\"$HOME/.opencode-v2\" unset OPENCODE_CONFIG OPENCODE_CONFIG_CONTENT OPENCODE_DB export OPENCODE_CONFIG_DIR=\"$HOME/.config/opencode-v2\" export XDG_DATA_HOME=\"$root/data\" export XDG_STATE_HOME=\"$root/state\" export XDG_CACHE_HOME=\"$root/cache\" exec /opt/homebrew/opt/opencode-v2/bin/opencode \"$@\" ) Open a new terminal tab and run:: opencode --version opencode2 --version opencode2 debug paths The first command reports v1. The second reports v2. The last shows where v2 reads i..."
   }
 ]

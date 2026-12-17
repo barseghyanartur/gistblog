@@ -55,7 +55,7 @@ opencode2() (
   root=&quot;$HOME/.opencode-v2&quot;
   unset OPENCODE_CONFIG OPENCODE_CONFIG_CONTENT OPENCODE_DB
   export OPENCODE_CONFIG_DIR=&quot;$HOME/.config/opencode-v2&quot;
-  export XDG_DATA_HOME=&quot;$root/data&quot;
+  export XDG_DATA_HOME=&quot;$HOME/.local/share/opencode-v2&quot;
   export XDG_STATE_HOME=&quot;$root/state&quot;
   export XDG_CACHE_HOME=&quot;$root/cache&quot;
   exec /opt/homebrew/opt/opencode-v2/bin/opencode &quot;$&#64;&quot;
@@ -75,6 +75,8 @@ with its own session database. To reuse your global configuration, copy
 still read project configuration, so keep v2-only changes in the v2 directory.
 The <a class="reference external" href="https://opencode.ai/docs/migrate-v1/">OpenCode migration guide</a>
 explains which configuration entries and plugins need changes.</p>
+<p>If you want to migrate your v1 sessions, follow the migration steps at the
+end before starting v2.</p>
 <p>Run <tt class="docutils literal">opencode2</tt> to try v2. Run <tt class="docutils literal">opencode</tt> whenever you want v1 again.</p>
 <hr class="docutils" />
 <div class="section" id="optional-run-opencode-v2-inside-nono">
@@ -177,6 +179,8 @@ nono profile promote opencode-v2-local
 </div>
 <div class="section" id="start-v2-with-a-private-server">
 <h2>Start v2 with a private server</h2>
+<p>If you want to migrate your v1 sessions, follow the migration steps at the
+end before starting v2.</p>
 <p>From your project directory, run:</p>
 <pre class="literal-block">
 nono run --profile opencode-v2-local -- opencode2-bin --standalone
@@ -184,6 +188,8 @@ nono run --profile opencode-v2-local -- opencode2-bin --standalone
 <p>The <tt class="docutils literal"><span class="pre">--standalone</span></tt> flag starts a private OpenCode server inside the sandbox.
 This avoids a port conflict when an existing process already uses the shared
 background service's port.</p>
+<p>The flag does not change the database path. The profile's <tt class="docutils literal">XDG_DATA_HOME</tt>
+selects the same v2 database as the zsh function.</p>
 <p>If you skipped the symlink, use the absolute path instead:</p>
 <pre class="literal-block">
 nono run --profile opencode-v2-local -- /opt/homebrew/opt/opencode-v2/bin/opencode --standalone
@@ -197,11 +203,16 @@ opencode2 debug paths
 nono run --profile opencode-v2-local -- opencode2-bin debug paths
 </pre>
 <p>Both commands report <tt class="docutils literal"><span class="pre">~/.config/opencode-v2/</span></tt> as the global configuration
-directory. They use different session databases:</p>
-<ul class="simple">
-<li>The zsh function uses <tt class="docutils literal"><span class="pre">~/.opencode-v2/data/opencode/opencode.db</span></tt>.</li>
-<li>The nono profile uses <tt class="docutils literal"><span class="pre">~/.local/share/opencode-v2/opencode/opencode.db</span></tt>.</li>
-</ul>
+directory. They also report the same session database:
+<tt class="docutils literal"><span class="pre">~/.local/share/opencode-v2/opencode/opencode.db</span></tt>.</p>
+<p>To compare only the database paths, run:</p>
+<pre class="literal-block">
+opencode2 debug paths db
+nono run --profile opencode-v2-local -- opencode2-bin debug paths db
+</pre>
+<p>If the paths differ, correct <tt class="docutils literal">XDG_DATA_HOME</tt> before you migrate sessions.
+OpenCode v2 opens the database for that launch. It does not look for
+sessions in the database used by another launch.</p>
 <p>The nono profile also keeps its cache and state under
 <tt class="docutils literal"><span class="pre">~/.cache/opencode-v2/</span></tt> and <tt class="docutils literal"><span class="pre">~/.local/state/opencode-v2/</span></tt>. It sets
 <tt class="docutils literal">OPENCODE_DISABLE_PROJECT_CONFIG=1</tt> to skip project configuration in
@@ -217,7 +228,9 @@ It does not look for sessions in the separate v1 database. To bring your v1
 history into a new v2 setup, make a SQLite backup of the v1 database and use
 a copy of that backup as the initial v2 database.</p>
 <p>Use these steps before your first v2 run. If the destination already contains
-a database, stop here. Replacing it can discard sessions you created in v2.</p>
+a database, stop here. Replacing it can discard sessions you created in v2.
+If you already migrated into another v2 database, keep both databases.
+Changing the path does not move or merge their sessions.</p>
 <div class="section" id="copy-the-v1-database">
 <h3>Copy the v1 database</h3>
 <p>Run these commands from a terminal outside nono. Close v2 before you copy the
@@ -229,14 +242,17 @@ V1_DB=&quot;$(opencode db path)&quot;
 V2_DB=&quot;$(opencode2 debug paths db)&quot;
 printf 'V1: %s\nV2: %s\n' &quot;$V1_DB&quot; &quot;$V2_DB&quot;
 </pre>
-<p>For the nono setup, use its database path instead:</p>
+<p>If you also plan to run v2 inside nono, get the database path for that launch:</p>
 <pre class="literal-block">
-V2_DB=&quot;$(nono run --profile opencode-v2-local -- opencode2-bin debug paths db)&quot;
-printf 'V2: %s\n' &quot;$V2_DB&quot;
+NONO_V2_DB=&quot;$(nono run --profile opencode-v2-local -- opencode2-bin debug paths db)&quot;
+printf 'V2 inside nono: %s\n' &quot;$NONO_V2_DB&quot;
 </pre>
-<p>Make sure that the paths point to different databases. Then copy the v1
-database. The commands keep a separate backup and refuse to replace an
-existing v2 database:</p>
+<p>The two v2 paths must match. If they differ, correct <tt class="docutils literal">XDG_DATA_HOME</tt> before
+you continue. If you only use the nono launch, set <tt class="docutils literal">V2_DB</tt> to
+<tt class="docutils literal">&quot;$NONO_V2_DB&quot;</tt>.</p>
+<p>Make sure that the v1 and v2 paths point to different databases. Then copy
+the v1 database. The commands keep a separate backup and refuse to replace
+an existing v2 database:</p>
 <pre class="literal-block">
 (
   set -eu
@@ -247,8 +263,8 @@ existing v2 database:</p>
     exit 1
   fi
 
-  if [ -e &quot;$V2_DB&quot; ] || [ -L &quot;$V2_DB&quot; ]; then
-    printf 'V2 database already exists: %s\n' &quot;$V2_DB&quot; &gt;&amp;2
+  if [ &quot;$V1_DB&quot; = &quot;$V2_DB&quot; ] || [ -e &quot;$V2_DB&quot; ] || [ -L &quot;$V2_DB&quot; ]; then
+    printf 'Refusing to overwrite the destination: %s\n' &quot;$V2_DB&quot; &gt;&amp;2
     exit 1
   fi
 
@@ -301,6 +317,13 @@ SQL
 </pre>
 <p>The migration is complete when the state reports <tt class="docutils literal"><span class="pre">&quot;phase&quot;:&quot;completed&quot;</span></tt>.
 The <tt class="docutils literal">missing_v1_sessions</tt> count must also be zero.</p>
+<p>Open a few migrated sessions to make sure that their messages load.
+The session list shows sessions for the current project. If the database
+count is correct but the list looks empty, start v2 from the project where
+you created those sessions.</p>
+<p>V1 and v2 still use separate databases. Sessions you create later in v1
+do not appear automatically in v2. Regular and sandboxed v2 runs use the
+same v2 session history.</p>
 </div>
 </div>
 <p style="margin-top: 3rem; padding-top: 1rem; border-top: 1px solid #ddd; font-size: 0.9rem; color: #555; text-align: right;">Originally published as <a href="https://gist.github.com/barseghyanartur/f70f9f703cf476e83e5a01d632e826f9" target="_blank" rel="noopener">GitHub Gist #f70f9f703cf476e83e5a01d632e826f9</a></p>                    </article>

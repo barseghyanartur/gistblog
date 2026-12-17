@@ -33,50 +33,202 @@
 
                 <aside id="featured" class="body">
                     <article>
-                        <h1 class="entry-title"><a href="/gistblog/posts/2026/05/managing-homebrew-upgrades-the-selective-lazy-method/">Managing Homebrew upgrades: the selective lazy method</a></h1>
+                        <h1 class="entry-title"><a href="/gistblog/posts/2026/12/run-opencode-v1-and-v2-side-by-side/">Run OpenCode v1 and v2 side by side</a></h1>
 <footer class="post-info minimal">
-        <span class="post-date">2026-05-07</span>
-<span class="post-category"> | <a href="/gistblog/category/tech.html">Tech</a></span><span class="post-tags"> | <a href="/gistblog/tag/macos.html">macos</a>, <a href="/gistblog/tag/homebrew.html">homebrew</a>, <a href="/gistblog/tag/productivity.html">productivity</a></span></footer><div class="section" id="the-problem">
-<h2>The problem</h2>
-<p>Automating package updates is the dream for any developer who values their time. However, the &quot;bleeding edge&quot; can sometimes cut you. Recently, my preferred terminal, <strong>Tabby</strong>, broke following a series of macOS updates.</p>
-<p>When a core tool in your workflow fails after an unattended upgrade, it halts productivity. While Homebrew allows you to &quot;pin&quot; standard formulae to prevent them from updating, there is currently no native &quot;pin&quot; or &quot;hold&quot; feature for Homebrew Casks. This means a blanket upgrade command will always try to pull the latest (and potentially broken) version of your GUI applications.</p>
+        <span class="post-date">2026-12-16</span>
+<span class="post-category"> | <a href="/gistblog/category/tech.html">Tech</a></span><span class="post-tags"> | <a href="/gistblog/tag/opencode.html">opencode</a>, <a href="/gistblog/tag/homebrew.html">homebrew</a>, <a href="/gistblog/tag/macos.html">macos</a>, <a href="/gistblog/tag/nono.html">nono</a>, <a href="/gistblog/tag/developer-tools.html">developer-tools</a></span></footer><img alt="Run OpenCode v1 and v2 side by side" src="https://raw.githubusercontent.com/barseghyanartur/gistblog-images/refs/heads/main/images/opencode_v1_v2_a1.webp" style="width: 100%;" />
+<p>I wanted to try OpenCode v2 without giving up a v1 setup that already worked for me.</p>
+<p>The Anomaly Homebrew tap publishes v1 as <tt class="docutils literal">opencode</tt> and v2 as <tt class="docutils literal"><span class="pre">opencode-v2</span></tt>.
+Both install a binary named <tt class="docutils literal">opencode</tt>. With <tt class="docutils literal"><span class="pre">--skip-link</span></tt>, Homebrew installs
+v2 and leaves the usual command on v1.</p>
+<p>Run:</p>
+<pre class="literal-block">
+brew update &amp;&amp;
+brew tap anomalyco/tap &amp;&amp;
+brew trust --formula anomalyco/tap/opencode-v2 &amp;&amp;
+brew install --skip-link anomalyco/tap/opencode-v2
+</pre>
+<p>Add this function to <tt class="docutils literal"><span class="pre">~/.zshrc</span></tt>. The binary path uses the Apple Silicon
+Homebrew prefix:</p>
+<pre class="literal-block">
+opencode2() (
+  root=&quot;$HOME/.opencode-v2&quot;
+  unset OPENCODE_CONFIG OPENCODE_CONFIG_CONTENT OPENCODE_DB
+  export OPENCODE_CONFIG_DIR=&quot;$HOME/.config/opencode-v2&quot;
+  export XDG_DATA_HOME=&quot;$root/data&quot;
+  export XDG_STATE_HOME=&quot;$root/state&quot;
+  export XDG_CACHE_HOME=&quot;$root/cache&quot;
+  exec /opt/homebrew/opt/opencode-v2/bin/opencode &quot;$&#64;&quot;
+)
+</pre>
+<p>Open a new terminal tab and run:</p>
+<pre class="literal-block">
+opencode --version
+opencode2 --version
+opencode2 debug paths
+</pre>
+<p>The first command reports v1. The second reports v2. The last shows where v2
+reads its global configuration and stores its sessions.</p>
+<p>V1 keeps <tt class="docutils literal"><span class="pre">~/.config/opencode/</span></tt>. V2 uses <tt class="docutils literal"><span class="pre">~/.config/opencode-v2/</span></tt> and starts
+with its own session database. To reuse your global configuration, copy
+<tt class="docutils literal">opencode.json</tt> or <tt class="docutils literal">opencode.jsonc</tt> into the v2 directory. Both versions
+still read project configuration, so keep v2-only changes in the v2 directory.
+The <a class="reference external" href="https://opencode.ai/docs/migrate-v1/">OpenCode migration guide</a>
+explains which configuration entries and plugins need changes.</p>
+<p>Run <tt class="docutils literal">opencode2</tt> to try v2. Run <tt class="docutils literal">opencode</tt> whenever you want v1 again.</p>
+<hr class="docutils" />
+<div class="section" id="optional-run-opencode-v2-inside-nono">
+<h2>Optional: Run OpenCode v2 inside nono</h2>
+<p>The commands above work without nono. If you also want to run v2 inside
+the <a class="reference external" href="https://nono.sh/">nono sandbox</a>, keep the zsh function and add a separate
+symlink. <tt class="docutils literal">nono run</tt> needs an executable on disk. It cannot run the
+<tt class="docutils literal">opencode2</tt> zsh function.</p>
+<p>Create the symlink from a terminal outside nono:</p>
+<pre class="literal-block">
+ln -s /opt/homebrew/opt/opencode-v2/bin/opencode /opt/homebrew/bin/opencode2-bin
+</pre>
+<p>The <tt class="docutils literal"><span class="pre">opencode2-bin</span></tt> name leaves the <tt class="docutils literal">opencode2</tt> function in place.
+The symlink follows Homebrew upgrades through the <tt class="docutils literal">opt</tt> path. It selects
+the v2 binary but does not set any configuration or data paths.</p>
 </div>
-<div class="section" id="the-imperfect-solution">
-<h2>The (imperfect) solution</h2>
-<p>To keep using a specific version of a Cask while still upgrading everything else, you can use a filtered command. Instead of a blind global upgrade, you can list outdated casks and exclude the problematic one using <tt class="docutils literal">grep</tt>.</p>
-<p>For <strong>Tabby</strong>, the following command ensures everything else moves forward while the terminal remains untouched:</p>
-<div class="highlight"><pre><span></span><span class="c1"># Upgrade all casks except Tabby</span>
-brew<span class="w"> </span>upgrade<span class="w"> </span>--cask<span class="w"> </span>--greedy<span class="w"> </span><span class="k">$(</span>brew<span class="w"> </span>outdated<span class="w"> </span>--cask<span class="w"> </span>--greedy<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>-v<span class="w"> </span><span class="s2">&quot;tabby&quot;</span><span class="k">)</span>
+<div class="section" id="create-the-nono-profile">
+<h2>Create the nono profile</h2>
+<p><tt class="docutils literal"><span class="pre">opencode-v2-local</span></tt> is a custom profile for nono 0.80.0. It extends nono's
+<tt class="docutils literal">default</tt> profile, gives OpenCode access to the v2 directories, and sets
+the environment variables that point OpenCode to those directories.
+It also lets you share the current project directory with read and write access.</p>
+<p>From a terminal outside nono, create the directories:</p>
+<pre class="literal-block">
+mkdir -p &quot;$HOME/.config/nono/profile-drafts&quot; \
+  &quot;$HOME/.config/opencode-v2&quot; \
+  &quot;$HOME/.cache/opencode-v2/tmp&quot; \
+  &quot;$HOME/.local/share/opencode-v2&quot; \
+  &quot;$HOME/.local/state/opencode-v2&quot;
+</pre>
+<p>Save the following as <tt class="docutils literal"><span class="pre">~/.config/nono/profile-drafts/opencode-v2-local.json</span></tt>.
+If you already have a profile with that name, use it or compare its paths
+with this example.</p>
+<div class="highlight"><pre><span></span><span class="p">{</span>
+<span class="w">  </span><span class="nt">&quot;extends&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;default&quot;</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;meta&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;opencode-v2-local&quot;</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">&quot;version&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;1.0.0&quot;</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">&quot;description&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;OpenCode v2 with separate configuration and runtime directories&quot;</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">&quot;groups&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">&quot;include&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">      </span><span class="s2">&quot;node_runtime&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="s2">&quot;rust_runtime&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="s2">&quot;python_runtime&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="s2">&quot;git_config&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="s2">&quot;unlink_protection&quot;</span>
+<span class="w">    </span><span class="p">]</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">&quot;security&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">&quot;signal_mode&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;isolated&quot;</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">&quot;capability_elevation&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">&quot;workdir&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">&quot;access&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;readwrite&quot;</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">&quot;filesystem&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">&quot;allow&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">      </span><span class="s2">&quot;$HOME/.config/opencode-v2&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="s2">&quot;$HOME/.cache/opencode-v2&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="s2">&quot;$HOME/.local/share/opencode-v2&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="s2">&quot;$HOME/.local/state/opencode-v2&quot;</span>
+<span class="w">    </span><span class="p">]</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">&quot;environment&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">&quot;deny_vars&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">      </span><span class="s2">&quot;OPENCODE_CONFIG&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="s2">&quot;OPENCODE_CONFIG_CONTENT&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="s2">&quot;OPENCODE_DB&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="s2">&quot;OPENCODE_CONFIG_PROJECT_DISABLE&quot;</span>
+<span class="w">    </span><span class="p">],</span>
+<span class="w">    </span><span class="nt">&quot;set_vars&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">&quot;OPENCODE_CONFIG_DIR&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;$HOME/.config/opencode-v2&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;OPENCODE_DISABLE_PROJECT_CONFIG&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;1&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;OPENCODE_TEST_HOME&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;$WORKDIR&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;TMPDIR&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;$HOME/.cache/opencode-v2/tmp&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;XDG_CACHE_HOME&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;$HOME/.cache/opencode-v2&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;XDG_DATA_HOME&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;$HOME/.local/share/opencode-v2&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;XDG_STATE_HOME&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;$HOME/.local/state/opencode-v2&quot;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">&quot;open_urls&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">&quot;allow_origins&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;https://github.com&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;https://auth.openai.com&quot;</span><span class="p">],</span>
+<span class="w">    </span><span class="nt">&quot;allow_localhost&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">&quot;platform_overrides&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">&quot;macos&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">&quot;network&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">&quot;open_port&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+<span class="w">      </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
 </pre></div>
-<p>For standard CLI tools (formulae), you should use the built-in pinning mechanism:</p>
-<div class="highlight"><pre><span></span><span class="c1"># Prevent a formula from being upgraded</span>
-brew<span class="w"> </span>pin<span class="w"> </span>&lt;package_name&gt;
-</pre></div>
+<p>For a new profile, validate the draft and promote it from outside nono:</p>
+<pre class="literal-block">
+nono profile validate --draft opencode-v2-local &amp;&amp;
+nono profile promote opencode-v2-local
+</pre>
 </div>
-<div class="section" id="why-this-improves-stability">
-<h2>Why this improves stability</h2>
-<dl class="docutils">
-<dt>The &quot;stay lazy&quot; workflow</dt>
-<dd><p class="first">Most of us use a &quot;one-liner&quot; to keep our systems current. My personal &quot;lazy&quot; script handles Homebrew, Python tools, and specific app fixes in one go:</p>
-<div class="last"><div class="highlight"><pre><span></span>brew<span class="w"> </span>update<span class="w"> </span><span class="o">||</span><span class="w"> </span>true<span class="p">;</span><span class="w"> </span>brew<span class="w"> </span>upgrade<span class="w"> </span><span class="o">||</span><span class="w"> </span>true<span class="p">;</span><span class="w"> </span>brew<span class="w"> </span>upgrade<span class="w"> </span>--cask<span class="w"> </span>--greedy<span class="w"> </span><span class="k">$(</span>brew<span class="w"> </span>outdated<span class="w"> </span>--cask<span class="w"> </span>--greedy<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>-v<span class="w"> </span><span class="s2">&quot;tabby&quot;</span><span class="k">)</span><span class="w"> </span><span class="o">||</span><span class="w"> </span>true<span class="p">;</span><span class="w"> </span>brew<span class="w"> </span>cleanup<span class="w"> </span>-s<span class="w"> </span><span class="o">||</span><span class="w"> </span>true<span class="p">;</span><span class="w"> </span>uv<span class="w"> </span>tool<span class="w"> </span>upgrade<span class="w"> </span>--all<span class="w"> </span><span class="o">||</span><span class="w"> </span>true<span class="p">;</span><span class="w"> </span>xattr<span class="w"> </span>-cr<span class="w"> </span>/Applications/Chromium.app
-</pre></div>
-</div></dd>
-<dt>Targeted exclusion</dt>
-<dd>By adding the <tt class="docutils literal">grep <span class="pre">-v</span></tt> logic to the middle of the chain, you maintain the automation. You don't have to remember to skip Tabby manually; the script handles the logic for you.</dd>
-<dt>Granular control</dt>
-<dd>This approach bridges the gap between the robust <tt class="docutils literal">pin</tt> feature available for formulae and the lack of such a feature for Casks. It ensures that known-stable versions of GUI apps stay put until you are ready to manually verify a fix.</dd>
-</dl>
+<div class="section" id="start-v2-with-a-private-server">
+<h2>Start v2 with a private server</h2>
+<p>From your project directory, run:</p>
+<pre class="literal-block">
+nono run --profile opencode-v2-local -- opencode2-bin --standalone
+</pre>
+<p>The <tt class="docutils literal"><span class="pre">--standalone</span></tt> flag starts a private OpenCode server inside the sandbox.
+This avoids a port conflict when an existing process already uses the shared
+background service's port.</p>
+<p>If you skipped the symlink, use the absolute path instead:</p>
+<pre class="literal-block">
+nono run --profile opencode-v2-local -- /opt/homebrew/opt/opencode-v2/bin/opencode --standalone
+</pre>
 </div>
-<div class="section" id="the-perfect-solution-that-does-not-yet-exist">
-<h2>The perfect solution that does not yet exist</h2>
-<p>If only the Homebrew maintainers would implement a native <tt class="docutils literal">brew cask pin</tt> command. Having a unified way to freeze versions for both command-line tools and applications would eliminate the need for complex bash one-liners and custom grep filters.</p>
+<div class="section" id="compare-the-configuration-and-session-paths">
+<h2>Compare the configuration and session paths</h2>
+<p>Run:</p>
+<pre class="literal-block">
+opencode2 debug paths
+nono run --profile opencode-v2-local -- opencode2-bin debug paths
+</pre>
+<p>Both commands report <tt class="docutils literal"><span class="pre">~/.config/opencode-v2/</span></tt> as the global configuration
+directory. They use different session databases:</p>
+<ul class="simple">
+<li>The zsh function uses <tt class="docutils literal"><span class="pre">~/.opencode-v2/data/opencode/opencode.db</span></tt>.</li>
+<li>The nono profile uses <tt class="docutils literal"><span class="pre">~/.local/share/opencode-v2/opencode/opencode.db</span></tt>.</li>
+</ul>
+<p>The nono profile also keeps its cache and state under
+<tt class="docutils literal"><span class="pre">~/.cache/opencode-v2/</span></tt> and <tt class="docutils literal"><span class="pre">~/.local/state/opencode-v2/</span></tt>. It sets
+<tt class="docutils literal">OPENCODE_DISABLE_PROJECT_CONFIG=1</tt> to skip project configuration in
+sandboxed runs. The zsh function does not set that variable.</p>
+<p>Use <tt class="docutils literal">opencode2</tt> for a regular v2 session. Use the <tt class="docutils literal">nono run</tt> command
+for a sandboxed v2 session.</p>
 </div>
-<p style="margin-top: 3rem; padding-top: 1rem; border-top: 1px solid #ddd; font-size: 0.9rem; color: #555; text-align: right;">Originally published as <a href="https://gist.github.com/barseghyanartur/02ac4c3c2b2bd1dd0d896f9c8e13b9bd" target="_blank" rel="noopener">GitHub Gist #02ac4c3c2b2bd1dd0d896f9c8e13b9bd</a></p>                    </article>
+<p style="margin-top: 3rem; padding-top: 1rem; border-top: 1px solid #ddd; font-size: 0.9rem; color: #555; text-align: right;">Originally published as <a href="https://gist.github.com/barseghyanartur/f70f9f703cf476e83e5a01d632e826f9" target="_blank" rel="noopener">GitHub Gist #f70f9f703cf476e83e5a01d632e826f9</a></p>                    </article>
                 </aside><!-- /#featured -->
                     <section id="content" class="body">
                         <h1>Other articles</h1>
                         <hr />
                         <ol id="posts-list" class="hfeed">
+
+                <li><article class="hentry">
+                    <header>
+                        <h1><a href="/gistblog/posts/2026/05/managing-homebrew-upgrades-the-selective-lazy-method/" rel="bookmark"
+                               title="Permalink to Managing Homebrew upgrades: the selective lazy method">Managing Homebrew upgrades: the selective lazy method</a></h1>
+                    </header>
+
+                    <div class="entry-content">
+                        <p class="first last">Automated upgrade scripts are great until a critical tool breaks. Learn how to pin specific packages and use filtered commands to keep your environment stable without losing your &quot;lazy&quot; workflow.</p>
+<footer class="post-info minimal">
+        <span class="post-date">2026-05-07</span>
+<span class="post-category"> | <a href="/gistblog/category/tech.html">Tech</a></span><span class="post-tags"> | <a href="/gistblog/tag/macos.html">macos</a>, <a href="/gistblog/tag/homebrew.html">homebrew</a>, <a href="/gistblog/tag/productivity.html">productivity</a></span></footer>                        <a class="readmore" href="/gistblog/posts/2026/05/managing-homebrew-upgrades-the-selective-lazy-method/">read more</a>
+                    </div><!-- /.entry-content -->
+                </article></li>
 
                 <li><article class="hentry">
                     <header>

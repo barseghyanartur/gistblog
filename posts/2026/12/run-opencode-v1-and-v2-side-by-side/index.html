@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+        <head>
+                        <meta charset="utf-8" />
+                        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+                        <meta name="generator" content="Pelican" />
+                        <title>Run OpenCode v1 and v2 side by side</title>
+                        <link rel="stylesheet" href="/gistblog/theme/css/main.css" />
+                                <link href="/gistblog/feeds/all.atom.xml" type="application/atom+xml" rel="alternate" title="Dev Notes Atom Feed" />
+    <meta name="description" content="Try OpenCode v2 with Homebrew while keeping v1 and its configuration ready to use. Optionally, run v2 inside nono." />
+        </head>
+
+        <body id="index" class="home">
+                <header id="banner" class="body">
+                        <h1><a href="/gistblog/">Dev Notes</a></h1>
+                        <nav><ul>
+                                                <li><a href="/gistblog">Home</a></li>
+                                                <li id="nav-search"><a href="/gistblog/search.html" id="nav-search-link">Search</a></li>
+                                                <li><a href="/gistblog/category/art.html">Art</a></li>
+                                                <li class="active"><a href="/gistblog/category/tech.html">Tech</a></li>
+                        </ul></nav>
+                        <div id="search-dropdown" class="search-dropdown">
+                                <div class="search-dropdown-input-wrap">
+                                        <input type="search" id="search-dropdown-input" placeholder="Search posts..." autocomplete="off">
+                                </div>
+                                <div id="search-dropdown-results">
+                                        <div class="search-dropdown-hint">Type to search...</div>
+                                </div>
+                                <div class="search-dropdown-footer">
+                                        <a href="/gistblog/search.html" id="search-full-link">Full search page</a>
+                                </div>
+                        </div>
+                </header><!-- /#banner -->
+  <section id="content" class="body">
+    <article>
+      <header>
+        <h1 class="entry-title">
+          <a href="/gistblog/posts/2026/12/run-opencode-v1-and-v2-side-by-side/" rel="bookmark"
+             title="Permalink to Run OpenCode v1 and v2 side by side">Run OpenCode v1 and v2 side by side</a></h1>
+      </header>
+
+      <div class="entry-content">
+<footer class="post-info">
+        <abbr class="published" title="2026-12-16T13:08:00+00:00">
+                Published: Wed 16 December 2026
+        </abbr>
+                <br />
+                <abbr class="modified" title="2026-12-17T08:37:29.334228+00:00">
+                        Updated: Thu 17 December 2026
+                </abbr>
+
+                <address class="vcard author">
+                        By                                 <a class="url fn" href="/gistblog/author/artur-barseghyan.html">Artur Barseghyan</a>
+                </address>
+        <p>In <a href="/gistblog/category/tech.html">Tech</a>.</p>
+<p>tags: <a href="/gistblog/tag/opencode.html">opencode</a> <a href="/gistblog/tag/homebrew.html">homebrew</a> <a href="/gistblog/tag/macos.html">macos</a> <a href="/gistblog/tag/nono.html">nono</a> <a href="/gistblog/tag/developer-tools.html">developer-tools</a> </p>        
+</footer><!-- /.post-info -->        <img alt="Run OpenCode v1 and v2 side by side" src="https://raw.githubusercontent.com/barseghyanartur/gistblog-images/refs/heads/main/images/opencode_v1_v2_a1.webp" style="width: 100%;" />
+<p>I wanted to try OpenCode v2 without giving up a v1 setup that already worked for me.</p>
+<p>The Anomaly Homebrew tap publishes v1 as <tt class="docutils literal">opencode</tt> and v2 as <tt class="docutils literal"><span class="pre">opencode-v2</span></tt>.
+Both install a binary named <tt class="docutils literal">opencode</tt>. With <tt class="docutils literal"><span class="pre">--skip-link</span></tt>, Homebrew installs
+v2 and leaves the usual command on v1.</p>
+<p>Run:</p>
+<pre class="literal-block">
+brew update &amp;&amp;
+brew tap anomalyco/tap &amp;&amp;
+brew trust --formula anomalyco/tap/opencode-v2 &amp;&amp;
+brew install --skip-link anomalyco/tap/opencode-v2
+</pre>
+<p>Add this function to <tt class="docutils literal"><span class="pre">~/.zshrc</span></tt>. The binary path uses the Apple Silicon
+Homebrew prefix:</p>
+<pre class="literal-block">
+opencode2() (
+  root=&quot;$HOME/.opencode-v2&quot;
+  unset OPENCODE_CONFIG OPENCODE_CONFIG_CONTENT OPENCODE_DB
+  export OPENCODE_CONFIG_DIR=&quot;$HOME/.config/opencode-v2&quot;
+  export XDG_DATA_HOME=&quot;$root/data&quot;
+  export XDG_STATE_HOME=&quot;$root/state&quot;
+  export XDG_CACHE_HOME=&quot;$root/cache&quot;
+  exec /opt/homebrew/opt/opencode-v2/bin/opencode &quot;$&#64;&quot;
+)
+</pre>
+<p>Open a new terminal tab and run:</p>
+<pre class="literal-block">
+opencode --version
+opencode2 --version
+opencode2 debug paths
+</pre>
+<p>The first command reports v1. The second reports v2. The last shows where v2
+reads its global configuration and stores its sessions.</p>
+<p>V1 keeps <tt class="docutils literal"><span class="pre">~/.config/opencode/</span></tt>. V2 uses <tt class="docutils literal"><span class="pre">~/.config/opencode-v2/</span></tt> and starts
+with its own session database. To reuse your global configuration, copy
+<tt class="docutils literal">opencode.json</tt> or <tt class="docutils literal">opencode.jsonc</tt> into the v2 directory. Both versions
+still read project configuration, so keep v2-only changes in the v2 directory.
+The <a class="reference external" href="https://opencode.ai/docs/migrate-v1/">OpenCode migration guide</a>
+explains which configuration entries and plugins need changes.</p>
+<p>Run <tt class="docutils literal">opencode2</tt> to try v2. Run <tt class="docutils literal">opencode</tt> whenever you want v1 again.</p>
+<hr class="docutils" />
+<div class="section" id="optional-run-opencode-v2-inside-nono">
+<h2>Optional: Run OpenCode v2 inside nono</h2>
+<p>The commands above work without nono. If you also want to run v2 inside
+the <a class="reference external" href="https://nono.sh/">nono sandbox</a>, keep the zsh function and add a separate
+symlink. <tt class="docutils literal">nono run</tt> needs an executable on disk. It cannot run the
+<tt class="docutils literal">opencode2</tt> zsh function.</p>
+<p>Create the symlink from a terminal outside nono:</p>
+<pre class="literal-block">
+ln -s /opt/homebrew/opt/opencode-v2/bin/opencode /opt/homebrew/bin/opencode2-bin
+</pre>
+<p>The <tt class="docutils literal"><span class="pre">opencode2-bin</span></tt> name leaves the <tt class="docutils literal">opencode2</tt> function in place.
+The symlink follows Homebrew upgrades through the <tt class="docutils literal">opt</tt> path. It selects
+the v2 binary but does not set any configuration or data paths.</p>
+</div>
+<div class="section" id="create-the-nono-profile">
+<h2>Create the nono profile</h2>
+<p><tt class="docutils literal"><span class="pre">opencode-v2-local</span></tt> is a custom profile for nono 0.80.0. It extends nono's
+<tt class="docutils literal">default</tt> profile, gives OpenCode access to the v2 directories, and sets
+the environment variables that point OpenCode to those directories.
+It also lets you share the current project directory with read and write access.</p>
+<p>From a terminal outside nono, create the directories:</p>
+<pre class="literal-block">
+mkdir -p &quot;$HOME/.config/nono/profile-drafts&quot; \
+  &quot;$HOME/.config/opencode-v2&quot; \
+  &quot;$HOME/.cache/opencode-v2/tmp&quot; \
+  &quot;$HOME/.local/share/opencode-v2&quot; \
+  &quot;$HOME/.local/state/opencode-v2&quot;
+</pre>
+<p>Save the following as <tt class="docutils literal"><span class="pre">~/.config/nono/profile-drafts/opencode-v2-local.json</span></tt>.
+If you already have a profile with that name, use it or compare its paths
+with this example.</p>
+<div class="highlight"><pre><span></span><span class="p">{</span>
+<span class="w">  </span><span class="nt">&quot;extends&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;default&quot;</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;meta&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;opencode-v2-local&quot;</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">&quot;version&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;1.0.0&quot;</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">&quot;description&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;OpenCode v2 with separate configuration and runtime directories&quot;</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">&quot;groups&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">&quot;include&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">      </span><span class="s2">&quot;node_runtime&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="s2">&quot;rust_runtime&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="s2">&quot;python_runtime&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="s2">&quot;git_config&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="s2">&quot;unlink_protection&quot;</span>
+<span class="w">    </span><span class="p">]</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">&quot;security&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">&quot;signal_mode&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;isolated&quot;</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">&quot;capability_elevation&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">&quot;workdir&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">&quot;access&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;readwrite&quot;</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">&quot;filesystem&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">&quot;allow&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">      </span><span class="s2">&quot;$HOME/.config/opencode-v2&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="s2">&quot;$HOME/.cache/opencode-v2&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="s2">&quot;$HOME/.local/share/opencode-v2&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="s2">&quot;$HOME/.local/state/opencode-v2&quot;</span>
+<span class="w">    </span><span class="p">]</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">&quot;environment&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">&quot;deny_vars&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">      </span><span class="s2">&quot;OPENCODE_CONFIG&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="s2">&quot;OPENCODE_CONFIG_CONTENT&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="s2">&quot;OPENCODE_DB&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="s2">&quot;OPENCODE_CONFIG_PROJECT_DISABLE&quot;</span>
+<span class="w">    </span><span class="p">],</span>
+<span class="w">    </span><span class="nt">&quot;set_vars&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">&quot;OPENCODE_CONFIG_DIR&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;$HOME/.config/opencode-v2&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;OPENCODE_DISABLE_PROJECT_CONFIG&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;1&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;OPENCODE_TEST_HOME&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;$WORKDIR&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;TMPDIR&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;$HOME/.cache/opencode-v2/tmp&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;XDG_CACHE_HOME&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;$HOME/.cache/opencode-v2&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;XDG_DATA_HOME&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;$HOME/.local/share/opencode-v2&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;XDG_STATE_HOME&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;$HOME/.local/state/opencode-v2&quot;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">&quot;open_urls&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">&quot;allow_origins&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;https://github.com&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;https://auth.openai.com&quot;</span><span class="p">],</span>
+<span class="w">    </span><span class="nt">&quot;allow_localhost&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">&quot;platform_overrides&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">&quot;macos&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">&quot;network&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">&quot;open_port&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+<span class="w">      </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</pre></div>
+<p>For a new profile, validate the draft and promote it from outside nono:</p>
+<pre class="literal-block">
+nono profile validate --draft opencode-v2-local &amp;&amp;
+nono profile promote opencode-v2-local
+</pre>
+</div>
+<div class="section" id="start-v2-with-a-private-server">
+<h2>Start v2 with a private server</h2>
+<p>From your project directory, run:</p>
+<pre class="literal-block">
+nono run --profile opencode-v2-local -- opencode2-bin --standalone
+</pre>
+<p>The <tt class="docutils literal"><span class="pre">--standalone</span></tt> flag starts a private OpenCode server inside the sandbox.
+This avoids a port conflict when an existing process already uses the shared
+background service's port.</p>
+<p>If you skipped the symlink, use the absolute path instead:</p>
+<pre class="literal-block">
+nono run --profile opencode-v2-local -- /opt/homebrew/opt/opencode-v2/bin/opencode --standalone
+</pre>
+</div>
+<div class="section" id="compare-the-configuration-and-session-paths">
+<h2>Compare the configuration and session paths</h2>
+<p>Run:</p>
+<pre class="literal-block">
+opencode2 debug paths
+nono run --profile opencode-v2-local -- opencode2-bin debug paths
+</pre>
+<p>Both commands report <tt class="docutils literal"><span class="pre">~/.config/opencode-v2/</span></tt> as the global configuration
+directory. They use different session databases:</p>
+<ul class="simple">
+<li>The zsh function uses <tt class="docutils literal"><span class="pre">~/.opencode-v2/data/opencode/opencode.db</span></tt>.</li>
+<li>The nono profile uses <tt class="docutils literal"><span class="pre">~/.local/share/opencode-v2/opencode/opencode.db</span></tt>.</li>
+</ul>
+<p>The nono profile also keeps its cache and state under
+<tt class="docutils literal"><span class="pre">~/.cache/opencode-v2/</span></tt> and <tt class="docutils literal"><span class="pre">~/.local/state/opencode-v2/</span></tt>. It sets
+<tt class="docutils literal">OPENCODE_DISABLE_PROJECT_CONFIG=1</tt> to skip project configuration in
+sandboxed runs. The zsh function does not set that variable.</p>
+<p>Use <tt class="docutils literal">opencode2</tt> for a regular v2 session. Use the <tt class="docutils literal">nono run</tt> command
+for a sandboxed v2 session.</p>
+</div>
+<p style="margin-top: 3rem; padding-top: 1rem; border-top: 1px solid #ddd; font-size: 0.9rem; color: #555; text-align: right;">Originally published as <a href="https://gist.github.com/barseghyanartur/f70f9f703cf476e83e5a01d632e826f9" target="_blank" rel="noopener">GitHub Gist #f70f9f703cf476e83e5a01d632e826f9</a></p>
+      </div><!-- /.entry-content -->
+        <div class="comments">
+          <h2>Comments</h2>
+          <div id="cusdis_thread"
+            data-host="https://cusdis.com"
+            data-app-id="a4b8dce4-dafd-4806-8dd6-5183f084f8dc"
+            data-page-id="run-opencode-v1-and-v2-side-by-side"
+            data-page-url="/gistblog/posts/2026/12/run-opencode-v1-and-v2-side-by-side/"
+            data-page-title="Run OpenCode v1 and v2 side by side"
+          ></div>
+          <script src="/gistblog/theme/js/cusdis-style.js"></script>
+          <script async defer src="https://cusdis.com/js/cusdis.es.js"></script>
+        </div>
+
+    </article>
+  </section>
+                <section id="extras" class="body">
+                                <div class="social">
+                                        <h2>social</h2>
+                                        <ul>
+                                                        <li><a href="/gistblog/feeds/all.atom.xml" type="application/atom+xml" rel="alternate">atom feed</a></li>
+
+                                        </ul>
+                                </div><!-- /.social -->
+                </section><!-- /#extras -->
+
+                <footer id="contentinfo" class="body">
+                        <address id="about" class="vcard body">
+                                Proudly powered by <a rel="nofollow" href="https://getpelican.com/">Pelican</a>, which takes great advantage of <a rel="nofollow" href="https://www.python.org/">Python</a>.
+                        </address><!-- /#about -->
+
+                        <p>The theme is by <a rel="nofollow" href="https://www.smashingmagazine.com/2009/08/designing-a-html-5-layout-from-scratch/">Smashing Magazine</a>, thanks!</p>
+                </footer><!-- /#contentinfo -->
+
+                <script src="https://cdnjs.cloudflare.com/ajax/libs/lunr.js/2.3.9/lunr.min.js"></script>
+                <script data-siteurl="/gistblog" src="/gistblog/theme/js/search.js"></script>
+                <!-- Cloudflare Web Analytics -->
+                 <script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "94bb2938c9ab42eba6b587c892a78d27"}'></script>
+                 <!-- End Cloudflare Web Analytics -->
+        </body>
+</html>
